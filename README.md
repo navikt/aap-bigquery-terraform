@@ -63,7 +63,7 @@ tilkoblinger i GCP. `init -backend=false` er for validering, ikke for
 Logg inn:
 
 ```sh
-nais login
+gcloud auth login --update-adc
 ```
 
 Kjør fra `dev/`:
@@ -135,7 +135,7 @@ Ikke bruk `init -upgrade` i vanlige CI-kjøringer.
 
 ### Legge til eller oppgradere providere
 
-Logg inn med `nais login` før du følger stegene under.
+Logg inn med `gcloud auth login --update-adc` før du følger stegene under.
 De avsluttes med `plan` mot GCP, som i
 [den vanlige lokale arbeidsflyten](#planlegge-og-utføre-endringer).
 
@@ -192,7 +192,7 @@ For et eksisterende miljø bruker du [den vanlige lokale arbeidsflyten](#planleg
 1. Opprett `main.tf` i den nye miljømappen med Terraform-versjon, Google-provider
    og bare state-bucketen. Bruk `dev/main.tf` som eksempel, men tilpass prosjekt,
    bucket-navn og lokasjon til det nye miljøet. Vent med `backend.tf` og øvrige ressurser.
-2. Logg inn med `nais login`. Bruk eksisterende rettigheter først.
+2. Logg inn med `gcloud auth login --update-adc`. Bruk eksisterende rettigheter først.
    Ved tilgangsfeil, stopp og avklar den manglende tillatelsen før du fortsetter.
 3. Gå til miljømappen fra repo-roten, for eksempel `cd prod`.
    Kjør deretter én kommando om gangen:
@@ -277,7 +277,7 @@ duplikate bindinger; de fjerner heller ikke eksisterende tilganger.
 1. Logg inn og sett verdiene for dev. GitHub-ID-ene hentes fra repoets metadata:
 
    ```sh
-   nais login
+   gcloud auth login --update-adc
    PROJECT_ID="aap-dev-e48b"
    PROJECT_NUMBER="617704890496"
    REPOSITORY="navikt/aap-bigquery-terraform"
@@ -380,6 +380,7 @@ duplikate bindinger; de fjerner heller ikke eksisterende tilganger.
    PRINCIPAL="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/attribute.repository_id/${REPOSITORY_ID}"
 
    gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" \
+     --project="${PROJECT_ID}" \
      --member="${PRINCIPAL}" \
      --role="roles/storage.admin" \
      --condition=None
