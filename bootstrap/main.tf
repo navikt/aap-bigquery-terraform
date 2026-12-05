@@ -33,17 +33,17 @@ resource "google_iam_workload_identity_pool" "wip" {
 
 resource "google_iam_workload_identity_pool_provider" "wipp" {
   workload_identity_pool_provider_id = "example-replace-with-var"
-  workload_identity_pool_id = google_iam_workload_identity_pool.wip.workload_identity_pool_id
-  display_name = "WIF AAP datastream"
-  disabled = true #hvorfor true i eksempel?
-  attribute_condition = <<EOT
+  workload_identity_pool_id          = google_iam_workload_identity_pool.wip.workload_identity_pool_id
+  display_name                       = "WIF AAP datastream"
+  disabled                           = true #hvorfor true i eksempel?
+  attribute_condition                = <<EOT
     assertion.repository_owner_id == '${var.repository_owner_id}' &&
     assertion.repository_id == '${var.repository_id}' &&
     assertion.ref == 'refs/heads/main' &&
     assertion.event_name in ['push', 'workflow_dispatch']
     EOT
   attribute_mapping = {
-    "google.subject"       = "assertion.sub"
+    "google.subject"          = "assertion.sub"
     "attribute.repository_id" = "assertion.repository_id"
   }
   oidc {
