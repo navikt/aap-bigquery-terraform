@@ -26,5 +26,6 @@ variable "provider_id" {
   type        = string
 }
 variable "pool_id" {
+  description = "Id of the workload identity pool"
   type        = string
 }
