@@ -12,10 +12,10 @@ variable "repository_owner_id" {
   type        = string
 }
 variable "project_id" {
-  type        = string
+  type = string
 }
 variable "project_number" {
-  type        = string
+  type = string
 }
 variable "repository" {
   description = "Github repo for AAP datastream terrform"
@@ -23,5 +23,8 @@ variable "repository" {
 }
 variable "provider_id" {
   description = "Owner id of github repository"
+  type        = string
+}
+variable "pool_id" {
   type        = string
 }
