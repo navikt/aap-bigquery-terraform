@@ -9,7 +9,14 @@ terraform {
   }
 }
 
+removed {
+  from = google_storage_bucket.terraform_state
+  lifecycle {
+    destroy = false
+  }
+}
+
 provider "google" {
-  project = var.project_id
-  region  = var.gpc_region
+  project = "aap-dev-e48b"
+  region  = "europe-north1"
 }
