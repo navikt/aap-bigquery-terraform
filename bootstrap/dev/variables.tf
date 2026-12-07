@@ -1,5 +1,5 @@
-variable "gpc_region" {
-  description = "GPC region"
+variable "gcp_region" {
+  description = "GCP region"
   type        = string
   default     = "europe-north1"
 }
@@ -12,16 +12,28 @@ variable "repository_owner_id" {
   type        = string
 }
 variable "project_id" {
-  type        = string
+  type = string
 }
 variable "project_number" {
-  type        = string
+  type = string
 }
 variable "repository" {
   description = "Github repo for AAP datastream terrform"
   type        = string
 }
 variable "provider_id" {
-  description = "Owner id of github repository"
+  description = "WIF provider ID"
   type        = string
+}
+variable "pool_id" {
+  description = "Id of the workload identity pool"
+  type        = string
+}
+variable "state_bucket" {
+  description = "Name of the GCS bucket for Terraform state"
+  type        = string
+}
+variable "ci_roles" {
+  description = "Granted access roles for principalSet"
+  type        = list(string)
 }
