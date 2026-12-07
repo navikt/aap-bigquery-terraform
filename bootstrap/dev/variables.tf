@@ -29,10 +29,6 @@ variable "pool_id" {
   description = "Id of the workload identity pool"
   type        = string
 }
-variable "state_bucket" {
-  description = "Name of the GCS bucket for Terraform state"
-  type        = string
-}
 variable "ci_roles" {
   description = "Granted access roles for principalSet"
   type        = list(string)
