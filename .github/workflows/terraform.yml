@@ -90,9 +90,11 @@ jobs:
         with:
           project_id: aap-dev-e48b
           workload_identity_provider: projects/617704890496/locations/global/workloadIdentityPools/github-actions/providers/github-oidc
-
       - name: Terraform init
         run: terraform init -lockfile=readonly
 
       - name: Terraform plan
         run: terraform plan -lock-timeout=60s
+      
+      - name: Terraform apply 
+        run: terraform apply -lock-timeout=60s
