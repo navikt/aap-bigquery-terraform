@@ -20,6 +20,20 @@ resource "google_storage_bucket" "terraform_state" {
   }
 }
 
+
+resource "local_file" "default" {
+  file_permission = "0644"
+  filename        = "${path.root}/backend.tf"
+  content = <<-EOT
+  terraform {
+    backend "gcs" {
+      bucket = "${google_storage_bucket.terraform_state.name}"
+      prefix = "bootstrap"
+    }
+  }
+  EOT
+}
+
 resource "google_iam_workload_identity_pool" "wip" {
   workload_identity_pool_id = var.pool_id
 }
