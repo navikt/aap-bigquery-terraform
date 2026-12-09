@@ -14,11 +14,14 @@ TODO: Dokumenter nettverket og Datastream-konfigurasjonen.
 
 ## Miljøer
 
-Hver miljømappe er et selvstendig Terraform-oppsett.
+Bootstrap og applikasjonsressurser har hvert sitt Terraform-oppsett og separat state.
 
-| Mappe | GCP-prosjekt | Region | State-bucket |
-|-------|-------------|--------|--------------|
-| `dev/` | `aap-dev-e48b` | `europe-north1` | `aap-terraform-state-dev` |
+| Mappe | Ansvar | GCP-prosjekt | State i GCS |
+|-------|--------|-------------|--------------|
+| `bootstrap/dev/` | State-bucket, WIF og IAM for GitHub Actions | `aap-dev-e48b` | `aap-terraform-state-dev`, prefix `bootstrap` |
+| `dev/` | Datastream og øvrige applikasjonsressurser | `aap-dev-e48b` | `aap-terraform-state-dev`, uten eksplisitt prefix |
+
+Begge oppsettene bruker regionen `europe-north1`.
 
 ## Databaseforutsetninger
 
@@ -63,10 +66,11 @@ tilkoblinger i GCP. `init -backend=false` er for validering, ikke for
 Logg inn:
 
 ```sh
-nais login
+gcloud auth login --update-adc
 ```
 
-Kjør fra `dev/`:
+Kjør fra `dev/` for applikasjonsressurser, eller `bootstrap/dev/` for
+state-bucket, WIF og IAM:
 
 ```sh
 terraform init -lockfile=readonly
@@ -89,34 +93,64 @@ terraform apply
 Kommandoen lager en ny plan og ber om godkjenning. Den utfører ikke automatisk
 planen fra forrige `terraform plan`.
 
+### Legge til nye ressurser
+
+Vurder om workflowen trenger flere IAM-rettigheter når du legger til eller
+endrer ressurser. Avgrens tilgangen til enkeltressurser der det er mulig.
+Prosjektroller for GitHub-identiteten forvaltes gjennom `ci_roles` i
+[`bootstrap/dev/main.tf`](bootstrap/dev/main.tf). Listen er foreløpig tom.
+Tilgang til enkeltressurser defineres som egne IAM-ressurser i Terraform.
+
+Kjør plan og kontrollert apply i `bootstrap/dev/` før workflowen skal bruke
+nye rettigheter. Å fjerne en rolle fra `ci_roles` trekker tilbake bindingen
+Terraform forvalter. En lokal kjøring bruker dine egne rettigheter, ikke
+GitHub-identitetens.
+
 ## GitHub Actions
 
 [Workflowen](.github/workflows/terraform.yml) kjører `fmt`, `init -backend=false -lockfile=readonly` og `validate` på
-pull requests og push til `main`. Den kan også startes manuelt fra Actions-fanen. Den har bare lesetilgang til repoet
-og ingen GCP-autentisering.
+pull requests og push til `main`. Den kan også startes manuelt fra Actions-fanen.
+Valideringsjobben har bare lesetilgang til repoet og ingen GCP-autentisering.
 
 `-backend=false` lar CI validere uten tilgang til state-bucketen.
 `-lockfile=readonly` bruker provider-versjonene og kontrollsummene i den
-innsjekkede låsefilen uten å endre den. Kontrollene kjører ikke `plan` eller `apply`.
+innsjekkede låsefilen uten å endre den.
 
-TODO: Konfigurer GCP-autentisering med Workload Identity Federation.
+Jobben `Plan dev` kjører etter validering ved push til `main` og manuell kjøring
+fra `main`. Den autentiserer mot GCP med Workload Identity Federation (WIF).
+Bare denne jobben har `id-token: write`.
+Den kobler til GCS-backenden og kjører `terraform plan`, men ikke `apply`.
 
-TODO: Legg til `plan` mot dev.
+### Konfigurasjon
+
+GCP-prosjektet og WIF-providerens fulle ressursnavn er angitt direkte i workflowen.
+WIF-provider og IAM-bindinger forvaltes i `bootstrap/dev/`, se
+[førstegangsoppsett med Terraform](#førstegangsoppsett-med-terraform).
+`terraform -chdir=bootstrap/dev output -raw workload_identity_provider`
+viser ressursnavnet som skal brukes i workflowen.
+
+Provideren godtar bare tokens fra dette repoets numeriske eier- og repository-ID,
+fra `main`, ved push eller manuell kjøring. GitHub-identiteten får
+`roles/storage.objectAdmin` på state-bucketen for å lese og skrive state og
+låseobjekter. Dette gir ikke rettigheter til å administrere selve bucketen,
+WIF eller andre prosjektressurser. Bootstrap kjøres derfor lokalt med egne
+rettigheter; workflowen kjører bare `dev/`.
 
 TODO: Konfigurer godkjenning og `apply` av lagret plan.
 
 ## Versjoner og state
 
-Oppdater `.terraform-version` og `required_version` i `dev/main.tf` sammen
-ved oppgradering. Workflowen leser versjonen fra `.terraform-version`.
+Oppdater `.terraform-version` og `required_version` i både `dev/main.tf` og
+`bootstrap/dev/main.tf` sammen ved oppgradering.
+Workflowen leser versjonen fra `.terraform-version`.
 
-Sjekk provider-låsefilen `dev/.terraform.lock.hcl` inn i Git.
+Sjekk provider-låsefilene i både `dev/` og `bootstrap/dev/` inn i Git.
 Oppgrader providere i egne endringer, og se gjennom låsefilen og nye planer.
 Ikke bruk `init -upgrade` i vanlige CI-kjøringer.
 
 ### Legge til eller oppgradere providere
 
-Logg inn med `nais login` før du følger stegene under.
+Logg inn med `gcloud auth login --update-adc` før du følger stegene under.
 De avsluttes med `plan` mot GCP, som i
 [den vanlige lokale arbeidsflyten](#planlegge-og-utføre-endringer).
 
@@ -147,8 +181,13 @@ Se [HashiCorps dokumentasjon om plattformvalg](https://developer.hashicorp.com/t
 
 ### Lagring av state
 
-State lagres i GCS-bucketen angitt i `dev/backend.tf`.
-Bucketen forvaltes av `google_storage_bucket.terraform_state` i `dev/main.tf`.
+Begge oppsettene lagrer state i `aap-terraform-state-dev`, med separate
+state-stier angitt i hver sin `backend.tf`. Bootstrap bruker prefix `bootstrap`;
+`dev/` beholder sin eksisterende backend uten eksplisitt prefix.
+Ikke bruk samme state-sti for begge oppsettene.
+
+Bucketen forvaltes av `module.bootstrap.google_storage_bucket.terraform_state`
+i `bootstrap/dev/`, gjennom [`modules/bootstrap`](modules/bootstrap/main.tf).
 Versjonering er aktivert, uniform bucket-level access er på og offentlig tilgang
 er blokkert. `force_destroy = false` hindrer Terraform i å slette bucketen
 mens den inneholder objekter.
@@ -157,74 +196,104 @@ State og lagrede planer kan inneholde databasepassord og andre sensitive verdier
 selv om Terraform skjuler dem i terminalutskriften. Begrens tilgangen.
 Ikke legg state, planfiler eller credentials i Git.
 
-## Førstegangsoppsett av state
+## Førstegangsoppsett med Terraform
 
-State-bucketen må finnes før Terraform kan bruke GCS-backend.
-Følgende engangsprosedyre ble brukt for dev 20. november 2026,
-med utgangspunkt i [Googles veiledning](https://docs.cloud.google.com/docs/terraform/resource-management/store-state).
-Bucketen ble opprettet med Terraform, ikke manuelt i GCP.
+State-bucket, Workload Identity Pool, OIDC-provider og IAM-bindinger for GitHub
+Actions forvaltes av Terraform gjennom `bootstrap/dev/`. De skal ikke opprettes
+med manuelle `gcloud`-kommandoer. `gcloud` brukes fortsatt til lokal innlogging:
 
-For et nytt miljø, for eksempel prod, bruk en egen mappe (`prod/`),
-provider-konfigurasjon for riktig GCP-prosjekt og et eget, globalt unikt bucket-navn.
-Følg stegene under i den nye mappen, med egen state for miljøet.
+```sh
+gcloud auth login --update-adc
+```
 
-For et eksisterende miljø bruker du [den vanlige lokale arbeidsflyten](#planlegge-og-utføre-endringer).
+Brukeren som kjører bootstrap trenger rettigheter til å administrere bucketen,
+WIF og de aktuelle IAM-bindingene. Nødvendige GCP-API-er må være aktivert.
+Ved tilgangsfeil, avklar manglende tillatelser før du fortsetter.
 
-1. Opprett `main.tf` i den nye miljømappen med Terraform-versjon, Google-provider
-   og bare state-bucketen. Bruk `dev/main.tf` som eksempel, men tilpass prosjekt,
-   bucket-navn og lokasjon til det nye miljøet. Vent med `backend.tf` og øvrige ressurser.
-2. Logg inn med `nais login`. Bruk eksisterende rettigheter først.
-   Ved tilgangsfeil, stopp og avklar den manglende tillatelsen før du fortsetter.
-3. Gå til miljømappen fra repo-roten, for eksempel `cd prod`.
-   Kjør deretter én kommando om gangen:
+### Overgangen for dev
 
-   ```sh
-   terraform fmt
-   terraform init
-   terraform providers lock \
-     -platform=darwin_arm64 \
-     -platform=linux_amd64
-   terraform validate
-   terraform plan
-   terraform apply
-   ```
+Dette er engangsprosedyren som er gjennomført for dev, ikke steg som skal
+gjentas ved vanlig lokal kjøring.
 
-   Planen skal bare opprette bucket-ressursen. Kontroller prosjekt i
-   provider-konfigurasjonen og navn, lokasjon, versjonering og tilgangsinnstillinger
-   i planen før godkjenning. State lagres lokalt i dette steget.
-4. Legg til `backend.tf` i samme miljømappe. For dev er innholdet:
+Bucketen fantes allerede og ble tidligere forvaltet i `dev/`.
+[`bootstrap/dev/import.tf`](bootstrap/dev/import.tf) importerer den til
+`module.bootstrap.google_storage_bucket.terraform_state`.
+`removed`-blokken i [`dev/main.tf`](dev/main.tf) med `destroy = false`
+fjerner den gamle ressursadressen fra dev-state uten å slette bucketen.
+Dette flytter forvaltningen av ressursen; selve bucketen og state-objektene
+i den beholdes.
 
-   ```hcl
-   terraform {
-     backend "gcs" {
-       bucket = "aap-terraform-state-dev"
-     }
-   }
-   ```
+Med de daværende backendene initialisert ble endringene først utført i bootstrap,
+deretter i dev. Kommandoene ble kjørt fra repo-roten, med gjennomgang av hver plan
+før godkjenning:
 
-   Bruk riktig bucket-navn ved oppsett av et annet miljø.
-5. Migrer lokal state til bucketen:
+```sh
+terraform -chdir=bootstrap/dev apply
+terraform -chdir=dev apply
+```
 
-   ```sh
-   terraform init -migrate-state
-   ```
+Bootstrap tok over state-bucketen og opprettet WIF og IAM-bindingene.
+Apply i `dev/` fjernet bucket-ressursen fra den gamle staten uten å slette den.
 
-   Godkjenn kopiering av eksisterende state når Terraform spør.
-6. Kontroller at bucket-ressursen finnes i state, og at planen viser ingen endringer:
+Bootstrap-modulen genererer `bootstrap/dev/backend.tf` med GCS-backend og
+prefix `bootstrap`. Backend-konfigurasjonen må være på plass før migrering.
+Deretter ble `init -migrate-state` kjørt i begge oppsettene:
 
-   ```sh
-   terraform state list
-   terraform plan
-   ```
+```sh
+terraform -chdir=bootstrap/dev init -migrate-state
+terraform -chdir=dev init -migrate-state
+```
 
-7. Når migreringen er bekreftet og planen viser ingen endringer, slett
-   `terraform.tfstate` og `terraform.tfstate.backup` i miljømappen hvis de finnes.
+`init -migrate-state` flytter state ved endring av backend, for eksempel fra lokal
+state til GCS. Godkjenn kopiering når Terraform spør. Hvis backenden er uendret,
+er det ingen state å flytte. Kommandoen flytter ikke ressursadresser mellom
+bootstrap- og dev-state; det håndteres av `import`- og `removed`-blokkene over.
 
-Behold `.terraform/`, som inneholder lokal backend-konfigurasjon og nedlastede providere.
-Sjekk inn konfigurasjonen og `.terraform.lock.hcl`, men ikke state-filene.
+Etter migrering kontrolleres begge oppsettene:
+
+```sh
+terraform -chdir=bootstrap/dev state list
+terraform -chdir=bootstrap/dev plan
+terraform -chdir=dev state list
+terraform -chdir=dev plan
+```
+
+Bucket-ressursen skal bare finnes i bootstrap-state, og planene skal ikke vise
+utilsiktede endringer. Når migreringen er bekreftet, slettes eventuelle lokale
+`terraform.tfstate`- og `terraform.tfstate.backup`-filer i begge mapper.
+Behold `.terraform/`, som inneholder lokal backend-konfigurasjon og providere.
+Ikke legg state eller sikkerhetskopier i Git.
+
+### Nye miljøer
+
+Opprett egne mapper for bootstrap og applikasjonsressurser, for eksempel
+`bootstrap/prod/` og `prod/`. Tilpass prosjekt, prosjektnummer, GitHub-ID-er,
+WIF-navn og et globalt unikt bucket-navn i bootstrap-konfigurasjonen.
+Bruk separate state-prefix for de to oppsettene.
+
+Ved en helt ny bucket starter bootstrap uten `backend.tf`, med lokal state.
+Ikke kopier devs `import`-blokk for en bucket som ikke finnes, eller
+`removed`-blokken for en ressurs miljøet aldri har forvaltet.
+Kjør `terraform init`, gjennomgå planen og kjør `terraform apply` i den nye
+bootstrap-mappen. Modulen oppretter bucketen, WIF og IAM, og genererer
+`backend.tf`. Kjør så `terraform init -migrate-state` i samme mappe for å
+flytte bootstrap-state til GCS.
+
+Konfigurer deretter applikasjonsmappens backend mot den nye bucketen med en annen
+state-sti, og kjør `terraform init`, `terraform plan` og kontrollert
+`terraform apply` der. Sjekk inn konfigurasjon og låsefiler.
+Et nytt miljø trenger også egne jobber i workflowen med riktig Terraform-mappe,
+GCP-prosjekt og `workload_identity_provider` fra bootstrap-output.
+
+### Kontrollere GitHub Actions etter oppsett
+
+La WIF- og IAM-endringer få tid til å tre i kraft. Start deretter
+Actions > Terraform > Run workflow fra `main`.
+Kontroller at autentisering, `terraform init` og `Plan dev` lykkes.
+En vellykket plan bekrefter ikke at workflowen kan opprette eller endre ressursene.
+
+TODO: Verifiser skriverettighetene ved første kontrollerte `apply` fra workflowen.
 
 ## Manuelt eller eksternt oppsett
 
 TODO: Dokumenter databaseoppsettet.
-
-TODO: Dokumenter GCP-tilgang for GitHub Actions.
