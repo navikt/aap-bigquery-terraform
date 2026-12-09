@@ -43,7 +43,7 @@ resource "google_iam_workload_identity_pool_provider" "wipp" {
   workload_identity_pool_id          = google_iam_workload_identity_pool.wip.workload_identity_pool_id
   display_name                       = "WIF AAP datastream"
   disabled                           = false
-  attribute_condition                = <<EOT
+  attribute_condition                = <<-EOT
     assertion.repository_owner_id == '${var.repository_owner_id}' &&
     assertion.repository_id == '${var.repository_id}' &&
     assertion.ref == 'refs/heads/main' &&
