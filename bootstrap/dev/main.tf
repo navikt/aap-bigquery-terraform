@@ -10,8 +10,8 @@ terraform {
 }
 
 provider "google" {
-  project = var.project_id
-  region  = var.gcp_region
+  project = "aap-dev-e48b"
+  region  = "europe-north1"
 }
 
 # Create CI WIP
