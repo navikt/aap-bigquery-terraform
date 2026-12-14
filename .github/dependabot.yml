@@ -1,0 +1,13 @@
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    commit-message:
+      prefix: "AAP-BAU"
+    groups:
+      codeql:
+        patterns:
+          - "github/codeql-action*"
+    schedule:
+      interval: daily
