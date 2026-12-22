@@ -70,3 +70,15 @@ resource "google_project_iam_member" "ci" {
   role     = each.value
   member   = local.ci_principal
 }
+
+resource "google_service_account" "proxy_auth_vm_sa" {
+    account_id = "proxy-auth-vm-sa"
+    display_name = "SA for datastream Cloud Proxy Auth VM"
+}
+
+resource "google_project_iam_member" "permissions" {
+  project = var.project_id
+  role = "roles/cloudsql.editor"
+  member = "serviceAccount:${google_service_account.proxy_auth_vm_sa.email}"
+
+}
