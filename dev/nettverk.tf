@@ -18,6 +18,9 @@ resource "google_compute_subnetwork" "aap_vm_auth_proxy_subnetwork" {
   network = google_compute_network.aap_vpc_network.id
 }
 
+# Reserverer et IP-adresseområde i vårt VPC-nettverk
+# for Cloud Proxy Auth VM.
+# Dette området kan brukes av Cloud Proxy Auth VM.
 resource "google_compute_address" "aap_cloud_sql_proxy_internal_ip" {
   name         = "aap-cloud-sql-proxy-ip"
   project      = provider.project
