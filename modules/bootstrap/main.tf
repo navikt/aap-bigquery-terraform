@@ -78,7 +78,7 @@ resource "google_service_account" "proxy_auth_vm_sa" {
 
 resource "google_project_iam_member" "permissions" {
   project = var.project_id
-  role    = "roles/cloudsql.editor"
+  role    = "roles/cloudsql.client"
   member  = "serviceAccount:${google_service_account.proxy_auth_vm_sa.email}"
 }
 
