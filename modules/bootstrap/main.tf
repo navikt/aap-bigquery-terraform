@@ -24,7 +24,7 @@ resource "google_storage_bucket" "terraform_state" {
 resource "local_file" "default" {
   file_permission = "0644"
   filename        = "${path.root}/backend.tf"
-  content = <<-EOT
+  content         = <<-EOT
   terraform {
     backend "gcs" {
       bucket = "${google_storage_bucket.terraform_state.name}"
@@ -72,13 +72,12 @@ resource "google_project_iam_member" "ci" {
 }
 
 resource "google_service_account" "proxy_auth_vm_sa" {
-    account_id = "proxy-auth-vm-sa"
-    display_name = "SA for datastream Cloud Proxy Auth VM"
+  account_id   = "proxy-auth-vm-sa"
+  display_name = "SA for datastream Cloud Proxy Auth VM"
 }
 
 resource "google_project_iam_member" "permissions" {
   project = var.project_id
-  role = "roles/cloudsql.editor"
-  member = "serviceAccount:${google_service_account.proxy_auth_vm_sa.email}"
-
+  role    = "roles/cloudsql.editor"
+  member  = "serviceAccount:${google_service_account.proxy_auth_vm_sa.email}"
 }
