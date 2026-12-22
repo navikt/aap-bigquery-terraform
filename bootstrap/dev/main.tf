@@ -24,6 +24,11 @@ module "bootstrap" {
   provider_id         = "github-oidc"
   repository_owner_id = "11848947"
   repository_id       = "1464042546"
-  ci_roles            = []
-  state_bucket        = "aap-terraform-state-dev"
+  ci_roles = [
+    "roles/compute.networkAdmin",
+    "roles/compute.securityAdmin",
+    "roles/datastream.admin",
+    "roles/cloudsql.viewer",
+  "roles/compute.instanceAdmin.v1"]
+  state_bucket = "aap-terraform-state-dev"
 }
