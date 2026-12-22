@@ -81,3 +81,9 @@ resource "google_project_iam_member" "permissions" {
   role    = "roles/cloudsql.editor"
   member  = "serviceAccount:${google_service_account.proxy_auth_vm_sa.email}"
 }
+
+resource "google_service_account_iam_member" "ci_proxy_act_as" {
+  service_account_id = google_service_account.proxy_auth_vm_sa.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = local.ci_principal
+}
