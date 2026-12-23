@@ -40,3 +40,11 @@ variable "zone" {
   type    = string
   default = "europe-north1-a"
 }
+variable "postgres_sources" {
+    type = map(object(
+        {
+            username = string
+            db_password_secret_version = string
+        }
+    ))
+}
