@@ -21,6 +21,14 @@ variable "google_sql_database_name" {
     type = string 
 }
 
+variable "db_username" {
+  type = string
+}
+
+variable "db_password_secret_version" {
+  type = string
+}
+
 variable "google_datastream_private_connection_id" {
     type = string
 }

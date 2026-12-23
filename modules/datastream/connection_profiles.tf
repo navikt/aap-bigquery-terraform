@@ -5,8 +5,8 @@ resource "google_datastream_connection_profile" "postgresql_connection_profile" 
 
     postgresql_profile {
         hostname = var.proxy_internal_ip
-        username = google_sql_user.user.name
-        secret_manager_stored_password = google_secret_manager_secret_version.db_password_version.id
+        username = var.db_username
+        secret_manager_stored_password = var.db_password_secret_version
         database = var.google_sql_database_name
         port = 5432
     }
