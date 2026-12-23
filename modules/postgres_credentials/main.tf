@@ -6,7 +6,7 @@ ephemeral "random_password" "pwd" {
 
 resource "google_secret_manager_secret" "db_password" {
   project = var.project
-  secret_id = "datastream-db-password"
+  secret_id = var.secret_id
   
   replication {
     # Google-managed default encryption er brukt. 
@@ -21,8 +21,15 @@ resource "google_secret_manager_secret_version" "db_password_version" {
 }
 
 resource "google_sql_user" "user" {
-    name = "db-user"
-    instance = var.cloud_sql_instance_name
-    password_wo = ephemeral.random_password.pwd.result
-    password_wo_version = 1
+  project             = var.project
+  name                = var.sql_user_name
+  instance            = var.cloud_sql_instance_name
+  password_wo         = ephemeral.random_password.pwd.result
+  password_wo_version = 1
+}
+
+resource "google_secret_manager_secret_iam_member" "datastream_password_access" {
+  secret_id = google_secret_manager_secret.db_password.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = var.datastream_service_agent_email
 }
