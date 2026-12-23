@@ -1,4 +1,4 @@
-module "postgres_credentials" {
+module "behandlingsflyt_postgres_credentials" {
   source = "../../modules/postgres_credentials"
   project                        = "aap-dev-e48b"
   cloud_sql_instance_name        = "behandlingsflyt"
