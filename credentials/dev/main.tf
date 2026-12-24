@@ -52,8 +52,8 @@ module "postgres_credentials" {
   for_each                       = local.databases
   project                        = each.value.project
   cloud_sql_instance_name        = each.value.cloud_sql_instance_name
-  secret_id                      = "datastream-behandlingslflyt-password"
-  sql_user_name                  = "db_behanldingsflyt_user"
+  secret_id                      = each.value.secret_id
+  sql_user_name                  = each.value.sql_user_name
   datastream_service_agent_email = local.datastream_service_agent_member
 }
 
