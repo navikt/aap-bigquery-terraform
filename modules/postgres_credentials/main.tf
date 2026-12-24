@@ -10,7 +10,11 @@ resource "google_secret_manager_secret" "db_password" {
   
   replication {
     # Google-managed default encryption er brukt. 
-    auto {}
+    user_managed {
+      replicas {
+        location = var.region
+      }
+    }
   }
 }
 

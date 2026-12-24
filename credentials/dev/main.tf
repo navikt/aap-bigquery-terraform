@@ -17,7 +17,7 @@ provider "github" {
   owner = "navikt"
 }
 
-resource "google_project_service" "workload_identity_service" {
+resource "google_project_service" "workload_identity" {
   project            = "aap-dev-e48b"
   service            = "workloadidentity.googleapis.com"
   disable_on_destroy = false
@@ -61,6 +61,7 @@ module "postgres_credentials" {
   cloud_sql_instance_name        = each.value.cloud_sql_instance_name
   secret_id                      = each.value.secret_id
   sql_user_name                  = each.value.sql_user_name
+  region                         = each.value.region
   datastream_service_agent_email = local.datastream_service_agent_member
 }
 

@@ -2,6 +2,10 @@ variable "project" {
     type = string
     default = "aap-dev-e48b"
 }
+variable "region" {
+    type = string
+    default = "europe-north1"
+}
 variable "cloud_sql_instance_name" {
     type = string 
 }
