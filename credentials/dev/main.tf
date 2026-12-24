@@ -28,6 +28,7 @@ resource "google_project_service" "workload_identity_service" {
 #En service agent er en service account for google maintained resources. 
 resource "google_workload_identity_service_agent" "service_agent" {
   parent = "projects/617704890496/locations/global/serviceProducers/datastream.googleapis.com"
+  depends_on = [google_project_service.workload_identity]
 }
 
 #vi velger ut service agent som kan ha rolle datastream.serviceAgent
