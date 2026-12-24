@@ -18,9 +18,9 @@ provider "github" {
 }
 
 resource "google_project_service" "workload_identity_service" {
-      project            = "aap-dev-e48b"
-      service            = "workloadidentity.googleapis.com"
-      disable_on_destroy = false
+  project            = "aap-dev-e48b"
+  service            = "workloadidentity.googleapis.com"
+  disable_on_destroy = false
 }
 
 #resource block skaper en rekke service agents see:https://docs.cloud.google.com/iam/docs/create-service-agents og 
