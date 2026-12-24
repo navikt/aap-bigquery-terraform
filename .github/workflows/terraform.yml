@@ -68,6 +68,7 @@ jobs:
     env:
       TF_IN_AUTOMATION: "true"
       TF_INPUT: "false"
+      TF_VAR_postgres_sources: ${{ vars.POSTGRES_SOURCES }}
 
     steps:
       - name: Checkout
