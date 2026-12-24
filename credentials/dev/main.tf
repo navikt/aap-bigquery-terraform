@@ -17,6 +17,12 @@ provider "github" {
   owner = "navikt"
 }
 
+resource "google_project_service" "workload_identity_service" {
+      project            = "aap-dev-e48b"
+      service            = "workloadidentity.googleapis.com"
+      disable_on_destroy = false
+}
+
 #resource block skaper en rekke service agents see:https://docs.cloud.google.com/iam/docs/create-service-agents og 
 #https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/workload_identity_service_agent#nested_service_agents
 #En service agent er en service account for google maintained resources. 
